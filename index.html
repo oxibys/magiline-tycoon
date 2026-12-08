@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Magiline Tycoon v1.0 — L'Empire de la Piscine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Voile sombre du tutoriel -->
+  <div id="tuto-overlay" class="tuto-overlay hidden" aria-hidden="true"></div>
+
+  <!-- Écran Titre v1.0 -->
+  <div id="title-screen" class="title-screen">
+    <div class="title-card pixel-panel">
+      <div class="title-logo">🏊 MAGILINE TYCOON</div>
+      <div class="title-sub">L'Empire de la Piscine — Édition Troyes v1.0</div>
+      <p class="title-desc">
+        Dirige le siège industriel de Troyes, fabrique les gammes <strong>MagiClassic</strong>, <strong>MagiPrestige</strong> et <strong>MagiGuard</strong>,
+        développe ton réseau de distributeurs sur la Carte de France, gère ta logistique et déploie la technologie connectée <strong>iMAGI-X</strong>.
+      </p>
+      <div class="title-actions">
+        <button type="button" id="btn-continue-game" class="pixel-btn btn-primary hidden">▶ CONTINUER LA PARTIE</button>
+        <button type="button" id="btn-new-game" class="pixel-btn btn-buy">★ NOUVELLE PARTIE</button>
+      </div>
+      <div class="title-hints">Raccourcis : [Espace] Fabriquer un kit | [1-6] Onglets</div>
+    </div>
+  </div>
+
+  <!-- Notifications Toast (Succès & Événements) -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <div class="game-shell">
+    <!-- Barre supérieure -->
+    <header class="hud-top pixel-panel">
+      <div class="brand">
+        <span class="brand-badge">MAGILINE TROYES</span>
+        <span class="season-pill" id="season-badge">🌸 Printemps</span>
+        <span class="season-pill" id="daynight-badge">☀️ Jour</span>
+      </div>
+
+      <div class="resources">
+        <div class="res-box">
+          <span class="res-label">TRÉSORERIE</span>
+          <span class="res-val money" id="hud-cash">25 000 €</span>
+          <span class="res-sub" id="hud-income">+0 €/s</span>
+        </div>
+        <div class="res-box">
+          <span class="res-label">USINE & STOCK</span>
+          <span class="res-val stock" id="hud-stock">2 kits | 8 pcs</span>
+          <span class="res-sub" id="hud-transport">Transport: 1/s</span>
+        </div>
+        <div class="res-box">
+          <span class="res-label">NOTORIÉTÉ</span>
+          <span class="res-val rep" id="hud-rep">★ 1.2</span>
+          <span class="res-sub" id="hud-sat">SAV 100%</span>
+        </div>
+        <div class="res-box">
+          <span class="res-label">RÉSEAU & PARC</span>
+          <span class="res-val pools" id="hud-dist">1 / 96 dpts</span>
+          <span class="res-sub" id="hud-pools">0 posées</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button class="pixel-btn btn-small" id="btn-sound" type="button">🔊 SON: ON</button>
+        <button class="pixel-btn btn-small btn-danger" id="btn-reset" type="button">↺ RESET</button>
+      </div>
+    </header>
+
+    <!-- Tutoriel interactif (Onboarding) -->
+    <section id="tuto-box" class="tuto-box hidden" aria-live="polite"></section>
+
+    <!-- Bannière Mini-Événement Bonus / Malus -->
+    <div id="event-banner" class="event-banner hidden" role="status">
+      <span id="event-banner-text"></span>
+      <span id="event-banner-timer" class="event-timer"></span>
+    </div>
+
+    <!-- Bannière Recrutement en cours -->
+    <div id="recruit-banner" class="recruit-banner hidden" role="status"></div>
+
+    <!-- Corps principal : Missions à gauche + Jeu à droite -->
+    <div class="main-layout">
+      <aside class="missions-panel pixel-panel" aria-label="Missions">
+        <div class="missions-title">🎯 MISSIONS</div>
+        <div id="missions-list" class="missions-list"></div>
+      </aside>
+
+      <div class="main-content">
+    <!-- Scène Usine de Troyes -->
+    <section class="scene-wrapper pixel-panel">
+      <div class="scene-header">
+        <span id="current-model-label">USINE TROYES (10) — Production : MagiClassic</span>
+        <span id="connected-label">Parc iMAGI-X connecté : 0</span>
+      </div>
+
+      <div class="canvas-container">
+        <canvas id="pixel-scene" width="320" height="110"></canvas>
+        <div id="floating-texts" class="floating-layer" aria-hidden="true"></div>
+      </div>
+
+      <div class="build-bar-row">
+        <div class="progress-track">
+          <div class="progress-fill" id="build-progress" style="width: 0%"></div>
+          <span class="progress-text" id="build-pct">0% — Fabrication kit & pièces</span>
+        </div>
+        <button class="pixel-btn btn-primary" id="btn-work" type="button">
+          🏭 FABRIQUER KIT (+20%)
+        </button>
+      </div>
+
+      <!-- Gamme de piscines produites à Troyes -->
+      <div class="model-selector" id="model-selector" role="group" aria-label="Gamme de fabrication"></div>
+    </section>
+
+    <!-- Onglets principaux -->
+    <nav class="tabs-bar" role="tablist" aria-label="Gestion Magiline">
+      <button class="pixel-btn tab-btn active" role="tab" aria-selected="true" data-tab="map">🗺️ CARTE FRANCE (96)</button>
+      <button class="pixel-btn tab-btn" role="tab" aria-selected="false" data-tab="staff">👥 SIÈGE & PERSONNEL</button>
+      <button class="pixel-btn tab-btn" role="tab" aria-selected="false" data-tab="logistics">🚚 LOGISTIQUE & TRANSPORT</button>
+      <button class="pixel-btn tab-btn" role="tab" aria-selected="false" data-tab="bank">🏦 BANQUE & PRÊTS</button>
+      <button class="pixel-btn tab-btn" role="tab" aria-selected="false" data-tab="rd">🔬 FORMULES UP & R&D</button>
+      <button class="pixel-btn tab-btn" role="tab" aria-selected="false" data-tab="stats">📊 BILAN & STATS</button>
+    </nav>
+
+    <!-- Contenu des onglets -->
+    <main class="tab-content pixel-panel">
+      <!-- ONGLET 1 : CARTE DE FRANCE & 96 DISTRIBUTEURS -->
+      <section id="tab-map" class="tab-panel active">
+        <div class="quick-network-bar">
+          <button type="button" id="btn-random-distrib" class="pixel-btn btn-primary">🎲 Recruter Distrib Aléatoire</button>
+          <button type="button" id="btn-auto-train" class="pixel-btn btn-train">🎓 Former Distrib (Prio 0/3)</button>
+          <button type="button" id="btn-batch-train" class="pixel-btn btn-buy">🎓 Formation Collective ×5 (-10%)</button>
+        </div>
+        <div class="map-layout">
+          <div class="map-canvas-box">
+            <div class="map-legend">
+              <span><i class="dot dot-hq"></i> Troyes (Usine)</span>
+              <span><i class="dot dot-active"></i> Distributeur</span>
+              <span><i class="dot dot-trained"></i> Formé</span>
+              <span><i class="dot dot-empty"></i> Libre</span>
+            </div>
+            <div id="map-hover-label" class="map-hover-label">Survole ou clique un département</div>
+            <canvas id="france-map" width="320" height="300"></canvas>
+          </div>
+
+          <div class="map-sidebar">
+            <div id="dept-detail" class="dept-detail-card"></div>
+
+            <div class="dept-filter-row">
+              <input id="dept-search" class="pixel-input" type="search" placeholder="Chercher dpt (ex: 69, Rhône, 33...)" />
+              <select id="dept-filter" class="pixel-input">
+                <option value="all">Tous (96)</option>
+                <option value="owned">Actifs</option>
+                <option value="free">À recruter</option>
+              </select>
+            </div>
+            <div id="dept-list" class="dept-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ONGLET 2 : PERSONNEL DU SIÈGE -->
+      <section id="tab-staff" class="tab-panel">
+        <div class="panel-intro">
+          <span>Le Siège à Troyes fabrique les kits/pièces, forme les distributeurs, gère le <strong>Marketing</strong>, le <strong>SAV</strong> et la <strong>R&D</strong> (pas de pose directe).</span>
+        </div>
+        <div class="cards-grid" id="staff-grid"></div>
+      </section>
+
+      <!-- ONGLET 3 : LOGISTIQUE & TRANSPORTS -->
+      <section id="tab-logistics" class="tab-panel">
+        <div class="panel-intro">
+          <span>Expédie les kits et pièces détachées depuis Troyes vers tes distributeurs départementaux. Sans transport suffisant, les chantiers attendent !</span>
+        </div>
+        <div class="logistics-status" id="logistics-status"></div>
+        <div class="cards-grid" id="logistics-grid"></div>
+      </section>
+
+      <!-- ONGLET 4 : BANQUE & PRÊTS -->
+      <section id="tab-bank" class="tab-panel">
+        <div class="panel-intro">
+          <span>Finance le démarrage de ton usine et ton réseau de distributeurs grâce aux prêts professionnels (remboursement automatique progressif).</span>
+        </div>
+        <div id="loan-active-box" class="logistics-status"></div>
+        <div class="cards-grid" id="bank-grid"></div>
+      </section>
+
+      <!-- ONGLET 5 : FORMULES UP & R&D -->
+      <section id="tab-rd" class="tab-panel">
+        <div class="panel-intro">
+          <span><strong>Formules Up :</strong> fais évoluer les piscines <em>MagiClassic</em> déjà posées vers le système connecté <strong>iMAGI-X</strong> (MagiPrestige & MagiGuard sont déjà iMAGI-X d'origine).</span>
+        </div>
+        <div id="formule-up-box" class="formule-up-box"></div>
+        <div class="cards-grid" id="upgrades-grid"></div>
+      </section>
+      <!-- ONGLET 6 : BILAN & STATISTIQUES -->
+      <section id="tab-stats" class="tab-panel">
+        <div class="panel-intro">
+          <span>Suivi financier, trophées, Prestige (Expansion Europe) et sauvegarde.</span>
+        </div>
+        <div id="prestige-box" class="formule-up-box"></div>
+        <div class="cards-grid" id="stats-grid"></div>
+        <h3 class="section-subtitle">🏆 SUCCÈS & TROPHÉES</h3>
+        <div class="cards-grid" id="achievements-grid"></div>
+        <div class="save-bar">
+          <button type="button" id="btn-export-save" class="pixel-btn btn-small">📋 Exporter Sauvegarde</button>
+          <button type="button" id="btn-import-save" class="pixel-btn btn-small">📥 Importer Sauvegarde</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Journal -->
+    <footer class="event-log pixel-panel" id="event-log" aria-live="polite">
+      <span class="log-tag">[TROYES]</span> Usine prête ! Fabrique tes premiers kits pour lancer ton réseau.
+    </footer>
+      </div> <!-- /.main-content -->
+    </div> <!-- /.main-layout -->
+  </div>
+
+  <!-- Modal gains hors-ligne -->
+  <dialog id="offline-dialog" class="pixel-dialog">
+    <h3>🌙 RAPPORT HORS-LIGNE</h3>
+    <p id="offline-summary"></p>
+    <button class="pixel-btn btn-primary" id="btn-close-offline" type="button">ENCAISSER</button>
+  </dialog>
+
+  <script src="departments.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
